@@ -14,7 +14,7 @@
         <p class="alert alert-warning" role="note">Solo se aceptan calificaciones entre 0 y 100, incluidos ambos límites.</p>
         <form @onsubmit="Guardar" @onsubmit:preventDefault>
             <label for="nota" class="form-label">Nota sobre 100</label>
-            <input id="nota" class="form-control" type="number" min="0" max="100" step="0.01" required @bind="nota" />
+            <input id="nota" class="form-control" type="number" min="0" max="100" step="0.01" required @bind="nota" @bind:event="oninput" />
             <label for="recomendaciones" class="form-label mt-3">Recomendaciones</label>
             <textarea id="recomendaciones" class="form-control" @bind="recomendaciones"></textarea>
             <button class="btn btn-orange mt-3" disabled="@(guardando || nota < 0 || nota > 100)">@(guardando ? "Guardando..." : "Guardar cambios")</button>

@@ -102,6 +102,7 @@ await _context.SaveChangesAsync();
                     {
                         e.IdEvaluacion,
                         e.IdEvaluado,
+                        NombreAdministrador = e.IdAdministradorNavigation != null ? e.IdAdministradorNavigation.NombreCompleto : null,
                         NombreEvaluado = e.IdEvaluadoNavigation != null ? e.IdEvaluadoNavigation.NombreCompleto : "Sin evaluado",
                         e.FechaEvaluacion,
                         e.Nota,
