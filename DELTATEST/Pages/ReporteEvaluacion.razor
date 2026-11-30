@@ -1,9 +1,10 @@
-﻿@page "/reporte-evaluacion/{IdEvaluacion:int}"
+@page "/reporte-evaluacion/{IdEvaluacion:int}"
 @attribute [Authorize]
 @using DELTATEST.Services
 @layout ReportePrintLayout
 @inject ReporteEvaluacionService ReporteService
 @inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthStateProvider
 @inject IJSRuntime JS
 
 <div class="delta-screen delta-screen-reporteevaluacion" data-page="reporteevaluacion">
@@ -152,15 +153,15 @@ else
         }
     }
 
-    private void IrAtras()
+    private async Task IrAtras()
     {
-        try
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (state.User.IsInRole("Administrador") || state.User.IsInRole("Inspector"))
         {
-            Nav.NavigateTo("/admin/evaluaciones-teoricas");
+            Nav.NavigateTo("/administrador/evaluaciones");
+            return;
         }
-        catch (Exception ex)
-        {
-            Nav.NavigateTo("/");
-        }
+        var id = state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        Nav.NavigateTo(string.IsNullOrWhiteSpace(id) ? "/" : $"/usuarios/evaluaciones/{id}");
     }
 }

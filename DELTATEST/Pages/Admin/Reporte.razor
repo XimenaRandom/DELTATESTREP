@@ -1,4 +1,4 @@
-﻿@page "/reporte/{IdEvaluacion:int}"
+@page "/reporte/{IdEvaluacion:int}"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @using DELTATEST.Services
 @inject HttpClient Http
@@ -264,6 +264,6 @@ else if (evaluacion != null)
 
     private void Volver()
     {
-        NavigationManager.NavigateTo("/reportes");
+        NavigationManager.NavigateTo("/administrador/evaluaciones");
     }
 }
