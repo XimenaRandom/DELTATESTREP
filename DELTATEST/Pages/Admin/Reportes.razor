@@ -59,7 +59,7 @@
                                         <td data-label="Evaluado">@eval.NombreEvaluado</td>
                                         <td data-label="Fecha">@eval.FechaEvaluacion?.ToString("dd/MM/yyyy")</td>
                                         <td data-label="Tipo">
-                                            @if (eval.TipoEvaluacion == true)
+                                            @if (eval.TipoEvaluacion == "Teórica")
                                             {
                                                 <span class="badge badge-teorica">Teórica</span>
                                             }
@@ -72,11 +72,11 @@
                                             <span class="estado-pendiente">@eval.EstadoEvaluacion</span>
                                         </td>
                                         <td data-label="Acciones">
-                                            <button class="btn-accion btn-calificar" 
-                                                    @onclick="() => IrACalificar(eval.IdEvaluacion)"
-                                                    title="Calificar esta evaluación">
-                                                ? Calificar
-                                            </button>
+                                            @if (eval.EstadoEvaluacion == "Respondida" && eval.TipoEvaluacion == "Teórica")
+                                            {
+                                                <button class="btn-accion btn-calificar" @onclick="() => IrACalificar(eval.IdEvaluacion)">Calificar respuestas</button>
+                                            }
+                                            else { <span>Por responder</span> }
                                         </td>
                                     </tr>
                                 }
@@ -125,7 +125,7 @@
                                         <td data-label="Evaluado">@eval.NombreEvaluado</td>
                                         <td data-label="Fecha">@eval.FechaEvaluacion?.ToString("dd/MM/yyyy")</td>
                                         <td data-label="Tipo">
-                                            @if (eval.TipoEvaluacion == true)
+                                            @if (eval.TipoEvaluacion == "Teórica")
                                             {
                                                 <span class="badge badge-teorica">Teórica</span>
                                             }
@@ -519,23 +519,23 @@
             mensajeError = null;
 
             // Obtener todas las evaluaciones teóricas
-            var response = await Http.GetAsync("api/evaluacionesteoricass/debug/todas");
+            var response = await Http.GetAsync("api/evaluaciones");
 
             if (response.IsSuccessStatusCode)
             {
                 var contenido = await response.Content.ReadAsStringAsync();
-                var todasLasEvaluaciones = JsonSerializer.Deserialize<List<EvaluacionDto>>(contenido);
+                var todasLasEvaluaciones = JsonSerializer.Deserialize<List<EvaluacionDto>>(contenido, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
                 if (todasLasEvaluaciones != null)
                 {
                     // Separar en pendientes y revisadas
                     evaluacionesPendientes = todasLasEvaluaciones
-                        .Where(e => string.IsNullOrEmpty(e.Nota.ToString()) || e.Nota == 0)
+                        .Where(e => !e.Nota.HasValue)
                         .OrderByDescending(e => e.FechaEvaluacion)
                         .ToList();
 
                     evaluacionesRevisadas = todasLasEvaluaciones
-                        .Where(e => e.Nota.HasValue && e.Nota > 0)
+                        .Where(e => e.Nota.HasValue)
                         .OrderByDescending(e => e.FechaEvaluacion)
                         .ToList();
                 }
@@ -557,13 +557,13 @@
 
     private void IrACalificar(int idEvaluacion)
     {
-        NavigationManager.NavigateTo($"/admin/evaluaciones-teoricas?id={idEvaluacion}");
+        NavigationManager.NavigateTo($"/admin/evaluaciones-teoricas?evaluacion={idEvaluacion}");
     }
 
     private void GenerarReporte(int idEvaluacion)
     {
         // Redirigir a página de reporte
-        NavigationManager.NavigateTo($"/reporte/{idEvaluacion}");
+        NavigationManager.NavigateTo($"/reporte-evaluacion/{idEvaluacion}");
     }
 
     public class EvaluacionDto
@@ -574,7 +574,7 @@
         public DateOnly? FechaEvaluacion { get; set; }
         public decimal? Nota { get; set; }
         public string? EstadoEvaluacion { get; set; }
-        public bool? TipoEvaluacion { get; set; }
+        public string? TipoEvaluacion { get; set; }
         public int CantidadPreguntas { get; set; }
         public bool TieneRespuestas { get; set; }
     }
