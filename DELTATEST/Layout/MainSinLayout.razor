@@ -38,6 +38,9 @@
                     </AuthorizeView>
                 </li>
 
+                <AuthorizeView Roles="Administrador,Inspector"><Authorized>
+                    <li class="nav-item"><NavLink class="nav-link" href="/administrador/evaluaciones"><i class="bi bi-clipboard-check me-1" aria-hidden="true"></i> Administrar evaluaciones</NavLink></li>
+                </Authorized></AuthorizeView>
                 <li class="nav-item">
                     <AuthorizeView>
                         <Authorized>

@@ -1,10 +1,11 @@
-﻿@page "/CrearEvaluacion"
+@page "/CrearEvaluacion"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @layout MainSinLayout
 @inject NavigationManager Nav
 
 <div class="delta-screen delta-screen-crearevaluacion" data-page="crearevaluacion">
 <div class="pantalla-evaluacion">
+<a href="/administrador/evaluaciones" class="d-inline-block mb-3">Volver a administrar evaluaciones</a>
     <h3 class="titulo-evaluacion">CREE SUS EVALUACIONES</h3>
 
     <div class="contenedor-botones">

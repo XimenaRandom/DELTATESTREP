@@ -11,8 +11,7 @@
     <p class="text-center mb-4 h5">@(isLoading ? "Cargando..." : $"Bienvenido {userName}")</p>
     <div class="admin-actions">
         <a href="/verUsuarios" class="card dashboard-card"><div class="card-body text-center p-4"><div class="icon-circle mx-auto mb-3"><i class="bi bi-people fs-1" aria-hidden="true"></i></div><h2 class="h5">Administrar cuentas</h2><p>Administra las cuentas de usuario.</p></div></a>
-        <a href="/CrearEvaluacion" class="card dashboard-card"><div class="card-body text-center p-4"><div class="icon-circle mx-auto mb-3"><i class="bi bi-clipboard-plus fs-1" aria-hidden="true"></i></div><h2 class="h5">Crear Evaluación</h2><p>Define nuevos formularios de evaluación.</p></div></a>
-        <a href="/admin/evaluaciones-teoricas" class="card dashboard-card"><div class="card-body text-center p-4"><div class="icon-circle mx-auto mb-3"><i class="bi bi-clipboard-check fs-1" aria-hidden="true"></i></div><h2 class="h5">Ver Evaluación</h2><p>Visualiza y califica evaluaciones.</p></div></a>
+        <a href="/administrador/evaluaciones" class="card dashboard-card"><div class="card-body text-center p-4"><div class="icon-circle mx-auto mb-3"><i class="bi bi-clipboard-plus fs-1" aria-hidden="true"></i></div><h2 class="h5">Administrar evaluaciones</h2><p>Crea exámenes, consulta resultados y edita notas.</p></div></a>
         <AuthorizeView Roles="Administrador,Inspector">
             <Authorized>
                 <a href="/administrador/convocatorias" class="card dashboard-card"><div class="card-body text-center p-4"><div class="icon-circle mx-auto mb-3"><i class="bi bi-file-earmark-text fs-1" aria-hidden="true"></i></div><h2 class="h5">Administrar convocatorias</h2><p>Consulta las convocatorias y crea nuevas publicaciones.</p></div></a>
@@ -20,7 +19,6 @@
 
         </AuthorizeView>
     </div>
-    <div class="mt-4"><a href="/verEvaluacionesReportes" class="btn btn-outline-primary">Resultados y edición de notas</a></div>
     <section class="mt-4" aria-labelledby="respuestas-recibidas">
         <h2 id="respuestas-recibidas" class="h4">Evaluaciones y resultados recibidos</h2>
         <button class="btn btn-outline-secondary mb-2" @onclick="CargarNotificaciones">Actualizar</button>
@@ -28,7 +26,7 @@
         else if (notificaciones.Count == 0) { <p>No tienes notificaciones de evaluaciones.</p> }
         else { <ul class="list-group">@foreach (var n in notificaciones)
         { <li class="list-group-item"><strong>@n.TipoNotificacion:</strong> @n.Mensaje
-            @if (n.IdEvaluacion.HasValue) { <a class="d-block" href="/admin/evaluaciones-teoricas">Revisar y calificar evaluación #@n.IdEvaluacion</a> }
+            @if (n.IdEvaluacion.HasValue) { <a class="d-block" href="@($"/admin/evaluaciones-teoricas?evaluacion={n.IdEvaluacion}")">Revisar y calificar evaluación #@n.IdEvaluacion</a> }
         </li>
         }</ul> }
     </section>
@@ -37,7 +35,7 @@
 
 <style>
     .admin-dashboard { max-width: 1450px; margin: 0 auto; padding: clamp(2rem,6vh,5rem) 1.5rem; }
-    .admin-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.5rem; }
+    .admin-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.5rem; }
     .admin-actions .dashboard-card { color:#333; text-decoration:none; border:0; box-shadow:0 2px 5px #0001; }
     .admin-actions .icon-circle { background:#f58220; }
     .admin-actions p { color:#666; margin-bottom:0; }

@@ -1,4 +1,4 @@
-﻿@page "/EvaluacionPracticaLista"
+@page "/EvaluacionPracticaLista"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @using DELTATEST.Models
 @inject HttpClient Http
@@ -8,6 +8,7 @@
 @implements IAsyncDisposable
 
 <div class="delta-screen delta-screen-evaluacionpracticalista" data-page="evaluacionpracticalista">
+<a href="/administrador/evaluaciones" class="d-inline-block mb-3">Volver a administrar evaluaciones</a>
 <h3 class="titulo-form">EVALUACION PRACTICA</h3>
 
 <div class="search-container">

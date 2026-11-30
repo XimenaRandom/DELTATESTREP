@@ -1,4 +1,4 @@
-﻿@page "/reportes"
+@page "/reportes"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @using DELTATEST.Services
 @using System.Text.Json
@@ -8,6 +8,7 @@
 
 <div class="delta-screen delta-screen-reportes" data-page="reportes">
 <div class="reportes-container">
+<a href="/administrador/evaluaciones" class="d-inline-block mb-3">Volver a administrar evaluaciones</a>
     <div class="reportes-header">
         <h1 class="titulo-reportes">MÓDULO DE REPORTES</h1>
         <p class="subtitulo-reportes">Sistema de Evaluación - DELTATEST</p>

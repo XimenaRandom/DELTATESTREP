@@ -9,6 +9,7 @@
 @layout MainSinLayout
 
   <div class="container-admin mt-5">
+<a href="/administrador/evaluaciones" class="d-inline-block mb-3">Volver a administrar evaluaciones</a>
     <h2 class="text-orange text-center text-uppercase mb-4">Evaluaciones Teóricas - Panel de Admin</h2>
 
     @if (cargando)
@@ -119,7 +120,7 @@
                    <input type="number" 
                            class="form-control form-control-lg" 
                      id="calificacionGlobal" step="0.01"
-                   @bind="calificacionGlobal" @bind:event="oninput" 
+                   @bind="calificacionGlobal" @bind:event="oninput"
                     min="0" 
                 max="100"
                     placeholder="Ingrese calificación">
@@ -308,6 +309,7 @@
     private List<EvaluacionTeoricaAdmin>? evaluacionesPendientes;
     private EvaluacionTeoricaAdmin? evalSeleccionada;
     private List<PreguntaRespuesta>? preguntasRespuestas;
+    [SupplyParameterFromQuery(Name = "evaluacion")] public int? IdSeleccionado { get; set; }
     private decimal calificacionGlobal = 0;
     private string comentarios = string.Empty;
     private bool cargando = true;
@@ -320,6 +322,8 @@
     protected override async Task OnInitializedAsync()
     {
         await CargarEvaluaciones();
+        if (IdSeleccionado.HasValue && evaluacionesPendientes?.FirstOrDefault(e => e.IdEvaluacion == IdSeleccionado.Value) is { } seleccionada)
+            await SeleccionarEvaluacion(seleccionada);
     }
 
     private async Task CargarEvaluaciones()

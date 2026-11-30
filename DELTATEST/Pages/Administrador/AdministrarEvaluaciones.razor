@@ -1,0 +1,139 @@
+@page "/administrador/evaluaciones"
+@attribute [Authorize(Roles = "Administrador,Inspector")]
+@layout MainSinLayout
+@inject HttpClient Http
+
+<PageTitle>Administrar evaluaciones</PageTitle>
+<div class="delta-screen" data-page="administrarevaluaciones">
+<section class="container py-4 evaluation-hub">
+    <a href="/panelControlAdmin">Volver al panel de control</a>
+    <div class="hub-heading mt-3">
+        <div><h1 class="h3">Administrar evaluaciones</h1><p class="text-muted mb-0">Crea exámenes, revisa respuestas y consulta los resultados de cada evaluado.</p></div>
+        <a class="btn btn-orange" href="/CrearEvaluacion"><i class="bi bi-plus-lg" aria-hidden="true"></i> Crear evaluación</a>
+    </div>
+    <nav class="hub-views" aria-label="Secciones de evaluaciones">
+        <button class="@(vista == "todas" ? "selected" : "")" aria-pressed="@(vista == "todas")" @onclick='() => vista = "todas"'>Todas las evaluaciones</button>
+        <button class="@(vista == "resultados" ? "selected" : "")" aria-pressed="@(vista == "resultados")" @onclick='() => vista = "resultados"'>Resultados y edición de notas</button>
+        <button class="@(vista == "resumen" ? "selected" : "")" aria-pressed="@(vista == "resumen")" @onclick='() => vista = "resumen"'>Resumen de evaluaciones</button>
+    </nav>
+    <div class="hub-filters">
+        <div><label for="buscar-evaluacion">Buscar evaluación</label><input id="buscar-evaluacion" type="search" class="form-control" placeholder="Nombre, número o evaluador" @bind="busqueda" @bind:event="oninput" /></div>
+        <div><label for="tipo-evaluacion">Tipo</label><select id="tipo-evaluacion" class="form-select" @bind="tipo"><option value="">Todos los tipos</option><option>Teórica</option><option>Práctica</option></select></div>
+        <div><label for="estado-evaluacion">Estado</label><select id="estado-evaluacion" class="form-select" @bind="estado"><option value="">Todos los estados</option><option value="pendiente">Por responder</option><option value="respondida">Por calificar</option><option value="aprobada">Aprobadas</option><option value="reprobada">Reprobadas</option></select></div>
+        <button class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtros</button>
+    </div>
+    @if (cargando) { <p role="status">Cargando evaluaciones...</p> }
+    else if (error != null)
+    { <div class="alert alert-danger" role="alert">@error</div><button class="btn btn-outline-secondary" @onclick="Cargar">Reintentar</button> }
+    else
+    {
+        <div class="hub-count"><p role="status" class="mb-0">@Filtradas.Count() de @evaluaciones.Count evaluaciones @(vista == "resultados" ? "· Solo se muestran las calificadas." : "")</p><button class="btn btn-outline-secondary" @onclick="Cargar">Actualizar</button></div>
+        @if (!Filtradas.Any())
+        {
+            <div class="alert alert-info mt-3" role="status">@(evaluaciones.Count == 0 ? "Todavía no hay evaluaciones. Crea la primera para asignarla a un usuario." : "No hay evaluaciones que coincidan con esta vista y los filtros seleccionados.")</div>
+        }
+        else if (vista == "resumen")
+        {
+            <section class="hub-summary mt-4" aria-labelledby="resumen-title">
+                <h2 id="resumen-title" class="h4">Estado de las evaluaciones</h2>
+                <p class="text-muted">Este resumen utiliza los filtros seleccionados. La nota mínima de aprobación es 80/100.</p>
+                <dl class="hub-totals"><div><dt>Evaluaciones</dt><dd>@Filtradas.Count()</dd></div><div><dt>Con calificación</dt><dd>@Filtradas.Count(e => e.Nota.HasValue)</dd></div><div><dt>Promedio sobre 100</dt><dd>@Promedio</dd></div></dl>
+                <table class="table"><thead><tr><th>Estado</th><th>Cantidad</th><th>Distribución</th></tr></thead><tbody>
+                    @foreach (var group in Grupos)
+                    {
+                        var cantidad = Filtradas.Count(e => Estado(e) == group.Key);
+                        <tr><th scope="row">@group.Value</th><td>@cantidad</td><td><meter min="0" max="@Filtradas.Count()" value="@cantidad" aria-label="@group.Value">@cantidad de @Filtradas.Count()</meter></td></tr>
+                    }
+                </tbody></table>
+                <a class="btn btn-outline-primary mt-2" href="/reportes"><i class="bi bi-bar-chart" aria-hidden="true"></i> Abrir panel de reportes</a>
+            </section>
+        }
+        else
+        {
+            <div class="table-responsive mt-3"><table class="table table-hover hub-table">
+                <caption class="visually-hidden">Evaluaciones y acciones disponibles según su estado</caption>
+                <thead><tr><th>N.º</th><th>Evaluado</th><th>Tipo y fecha</th><th>Estado</th><th>Nota</th><th>Evaluador</th><th>Acciones</th></tr></thead>
+                <tbody>@foreach (var e in Filtradas)
+                {
+                    <tr @key="e.IdEvaluacion"><td>#@e.IdEvaluacion</td><td>@e.NombreEvaluado</td><td>@e.TipoEvaluacion<br /><span class="small text-muted">@e.FechaEvaluacion?.ToString("dd/MM/yyyy")</span></td>
+                    <td><span class="hub-state @(e.Nota >= 80 ? "passed" : e.Nota.HasValue ? "failed" : "waiting")">@Grupos[Estado(e)]</span></td>
+                    <td>@(e.Nota.HasValue ? $"{e.Nota:0.##}/100" : "Sin nota")</td><td>@(e.NombreAdministrador ?? "Sin evaluador registrado")</td>
+                    <td><div class="hub-actions">
+                        @if (e.Nota.HasValue)
+                        { <a class="btn btn-sm btn-outline-primary" href="@($"/evaluaciones/{e.IdEvaluacion}/calificacion")">Editar nota</a><a class="btn btn-sm btn-outline-secondary" href="@($"/reporte-evaluacion/{e.IdEvaluacion}")">Ver reporte</a> }
+                        else if (e.TipoEvaluacion == "Teórica" && e.EstadoEvaluacion == "Respondida")
+                        { <a class="btn btn-sm btn-orange" href="@($"/admin/evaluaciones-teoricas?evaluacion={e.IdEvaluacion}")">Calificar respuestas</a> }
+                        else { <span class="small text-muted">Esperando respuestas del evaluado</span> }
+                        <a class="btn btn-sm btn-outline-secondary" href="@($"/detalle-evaluacion/{e.IdEvaluacion}")">Ver detalle</a>
+                    </div></td></tr>
+                }</tbody>
+            </table></div>
+        }
+    }
+</section>
+</div>
+
+<style>
+    .evaluation-hub { max-width: 1400px; color: #183047; }
+    .hub-heading, .hub-count { display:flex; justify-content:space-between; align-items:center; gap:1.25rem; flex-wrap:wrap; }
+    .hub-heading { margin-bottom:1.75rem; }
+    .hub-heading h1 { font-weight:700; }
+    .hub-views { display:flex; flex-wrap:wrap; gap:.4rem; border-bottom:1px solid #c8d2df; margin-bottom:1.5rem; }
+    .hub-views button { border:0; border-bottom:3px solid transparent; background:transparent; color:#34465b; padding:.85rem 1rem; font:inherit; min-height:44px; }
+    .hub-views button.selected { border-bottom-color:#bd4c00; color:#9b3e00; font-weight:700; }
+    .hub-views button:hover { background:#fff1e5; }
+    .hub-filters { display:grid; grid-template-columns:minmax(200px,2fr) minmax(150px,1fr) minmax(170px,1fr) auto; gap:1rem; align-items:end; margin-bottom:1.25rem; }
+    .hub-filters label { display:block; font-weight:600; margin-bottom:.4rem; }
+    .evaluation-hub .btn, .evaluation-hub input, .evaluation-hub select { min-height:44px; }
+    .evaluation-hub :focus-visible { outline:3px solid #a34300; outline-offset:3px; }
+    .hub-table { background:white; font-variant-numeric:tabular-nums; }
+    .hub-table td { vertical-align:middle; padding:1rem .75rem; }
+    .hub-table th { padding:1rem .75rem; }
+    .hub-actions { display:flex; flex-wrap:wrap; gap:.5rem; min-width:180px; }
+    .hub-state { display:inline-block; padding:.35rem .65rem; border-radius:6px; font-size:.875rem; font-weight:600; }
+    .hub-state.passed { background:#dff2e7; color:#155839; }.hub-state.failed { background:#ffe8e8; color:#972525; }.hub-state.waiting { background:#fff0dc; color:#824400; }
+    .hub-totals { display:flex; gap:3rem; flex-wrap:wrap; padding:1rem 0; border-bottom:1px solid #c8d2df; }
+    .hub-totals dt { font-weight:500; }.hub-totals dd { font-size:1.5rem; font-weight:700; margin:0; font-variant-numeric:tabular-nums; }
+    .hub-summary meter { display:block; width:100%; min-width:90px; height:1.25rem; accent-color:#bd4c00; }
+    @@media(max-width:850px) { .hub-filters { grid-template-columns:1fr 1fr; }.hub-filters>div:first-child { grid-column:1/-1; } }
+    @@media(max-width:480px) { .hub-filters { grid-template-columns:1fr; }.hub-heading>.btn { width:100%; }.hub-views { flex-direction:column; }.hub-views button { text-align:left; }.hub-totals { gap:1.5rem; } }
+</style>
+
+@code {
+    private List<Fila> evaluaciones = new();
+    private string vista = "todas", busqueda = "", tipo = "", estado = "";
+    private bool cargando = true;
+    private string? error;
+    private static readonly Dictionary<string,string> Grupos = new() { ["pendiente"]="Por responder", ["respondida"]="Por calificar", ["aprobada"]="Aprobada", ["reprobada"]="Reprobada" };
+    private static string Estado(Fila e) => e.Nota.HasValue ? (e.Nota >= 80 ? "aprobada" : "reprobada") : e.EstadoEvaluacion == "Respondida" ? "respondida" : "pendiente";
+    private IEnumerable<Fila> Filtradas => evaluaciones.Where(e =>
+        (vista != "resultados" || e.Nota.HasValue) && (tipo == "" || e.TipoEvaluacion == tipo) && (estado == "" || Estado(e) == estado) &&
+        $"{e.IdEvaluacion} {e.NombreEvaluado} {e.NombreAdministrador}".Contains(busqueda.Trim(), StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(e => e.IdEvaluacion);
+    private string Promedio => Filtradas.Any(e => e.Nota.HasValue) ? Filtradas.Where(e => e.Nota.HasValue).Average(e => e.Nota!.Value).ToString("0.##") : "Sin notas";
+    private void Limpiar() { busqueda=""; tipo=""; estado=""; }
+    protected override Task OnInitializedAsync() => Cargar();
+    private async Task Cargar()
+    {
+        cargando=true; error=null;
+        try
+        {
+            using var response = await Http.GetAsync("api/evaluaciones");
+            if (!response.IsSuccessStatusCode) { error="No se pudieron cargar las evaluaciones. Verifica tu sesión y vuelve a intentar."; return; }
+            evaluaciones = await response.Content.ReadFromJsonAsync<List<Fila>>() ?? new();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        { error="No se pudo conectar con el servicio. Vuelve a intentar."; }
+        finally { cargando=false; }
+    }
+    private sealed class Fila
+    {
+        public int IdEvaluacion { get; set; }
+        public string? NombreEvaluado { get; set; }
+        public string? NombreAdministrador { get; set; }
+        public string? TipoEvaluacion { get; set; }
+        public string? EstadoEvaluacion { get; set; }
+        public DateOnly? FechaEvaluacion { get; set; }
+        public decimal? Nota { get; set; }
+    }
+}
