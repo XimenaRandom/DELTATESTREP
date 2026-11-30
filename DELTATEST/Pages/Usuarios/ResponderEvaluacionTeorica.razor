@@ -1,8 +1,9 @@
-﻿@page "/responder-evaluacion-teorica/{IdEvaluacion:int}"
+@page "/responder-evaluacion-teorica/{IdEvaluacion:int}"
 @attribute [Authorize]
 @using DELTATEST.Models
 @using System.Text.Json
 @inject HttpClient Http
+@inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager NavigationManager
 @layout MainSinLayout
 
@@ -238,9 +239,11 @@
  }
    }
 
-   private void Volver()
+   private async Task Volver()
    {
-    NavigationManager.NavigateTo("/usuarios/evaluaciones/1");
+    var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var id = auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        NavigationManager.NavigateTo($"/usuarios/evaluaciones/{id}");
     }
 
     // DTOs

@@ -1,4 +1,4 @@
-﻿@page "/EvaluacionTeorica"
+@page "/EvaluacionTeorica"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @using DELTATEST.Models
 @using System.Text.Json
@@ -10,6 +10,7 @@
 
 <div class="delta-screen delta-screen-evaluacionteorica" data-page="evaluacionteorica">
 <h3 class="titulo-form">EVALUACION TEORICA</h3>
+<p class="alert alert-warning" role="note">La calificación final debe estar entre 0 y 100. No se aceptan notas negativas ni superiores a 100.</p>
 
 @if (mostrarMensaje)
 {
@@ -380,9 +381,9 @@ p.OpcionesLista.Count >= 2 &&
    {
   mostrarMensaje = true;
         esError = false;
-        mensajeRespuesta = "¡Evaluación teórica creada exitosamente!";
-      await Task.Delay(2000);
-      OnCancel();
+        mensajeRespuesta = $"Evaluación creada y asignada a {usuarios?.FirstOrDefault(u => u.IdUsuario == idUsuarioSeleccionado)?.NombreCompleto}. Ya está disponible en su panel.";
+      modelo = new();
+      InicializarPreguntas();
    }
      else
 {

@@ -14,6 +14,13 @@
             <a class="btn btn-orange" href="/administrador/convocatorias/crear"><i class="bi bi-plus-lg" aria-hidden="true"></i> Crear convocatoria</a>
         </div>
         <p class="text-muted">Todas las convocatorias, ordenadas desde la creación más reciente.</p>
+        <div class="mb-3">
+            <label for="buscar-convocatoria" class="form-label">Buscar convocatoria</label>
+            <input id="buscar-convocatoria" type="search" class="form-control" placeholder="Código, título o estado" @bind="busqueda" @bind:event="oninput" />
+            <p class="small text-muted" role="status">@Filtradas.Count() de @convocatorias.Count convocatorias</p>
+        </div>
+        @if (!cargando && error == null && convocatorias.Count > 0 && !Filtradas.Any())
+        { <p role="status">No se encontraron convocatorias para esta búsqueda.</p> }
         @if (cargando)
         {
             <p role="status">Cargando convocatorias...</p>
@@ -34,7 +41,7 @@
                     <caption class="visually-hidden">Listado completo de convocatorias</caption>
                     <thead><tr><th scope="col">Código</th><th scope="col">Título</th><th scope="col">Publicación</th><th scope="col">Cierre</th><th scope="col">Estado</th><th scope="col">Visibilidad</th><th scope="col">Acciones</th></tr></thead>
                     <tbody>
-                        @foreach (var c in convocatorias)
+                        @foreach (var c in Filtradas)
                         {
                             <tr>
                                 <td data-label="Código">@c.Codigo</td>
@@ -73,6 +80,9 @@
 
 @code {
     private List<ConvocatoriaGestion> convocatorias = new();
+    private string busqueda = "";
+    private IEnumerable<ConvocatoriaGestion> Filtradas => convocatorias.Where(c =>
+        $"{c.Codigo} {c.NombreConvocatoria} {c.EstadoConvocatoria} {c.Publicacion}".Contains(busqueda.Trim(), StringComparison.OrdinalIgnoreCase));
     private bool cargando = true;
     private string? error;
     private int? eliminando;

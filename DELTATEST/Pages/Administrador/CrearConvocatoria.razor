@@ -46,17 +46,15 @@
                     <legend class="h6">Cronograma de evaluación (hora de Bolivia)</legend>
                     @if (cronogramaAnterior)
                     {
-                        <div class="form-check mb-3"><InputCheckbox id="usar-calendario" class="form-check-input" @bind-Value="usarCalendario" /><label for="usar-calendario" class="form-check-label">Reemplazar el cronograma anterior por fecha y horas</label></div>
+                        <p class="small text-muted">Cronograma anterior: @form.Cronograma. Selecciona fecha y horas para actualizarlo.</p>
                     }
-                    @if (!cronogramaAnterior || usarCalendario)
-                    {
+                    <div>
                         <div class="row">
                             <div class="col-md-6 mb-3"><label for="fecha-evaluacion" class="form-label">Fecha de evaluación</label><InputDate id="fecha-evaluacion" min="@(form.FechaConvocatoria?.ToString("yyyy-MM-dd"))" class="form-control" @bind-Value="form.FechaEvaluacion" /></div>
                             <div class="col-md-3 mb-3"><label for="hora-inicio" class="form-label">Hora de inicio</label><InputDate id="hora-inicio" Type="InputDateType.Time" class="form-control" @bind-Value="form.HoraInicio" /></div>
                             <div class="col-md-3 mb-3"><label for="hora-fin" class="form-label">Hora de fin</label><InputDate id="hora-fin" Type="InputDateType.Time" class="form-control" @bind-Value="form.HoraFin" /></div>
                         </div>
-                    }
-                    else { <p class="form-control-plaintext">@form.Cronograma</p> }
+                    </div>
                     <ValidationMessage For="@(() => form.Cronograma)" />
                 </fieldset>
                 <CampoConvocatoria Id="Instrucciones" Etiqueta="Instrucciones de participación" Opciones="Instrucciones" @bind-Value="form.Instrucciones" />
@@ -101,7 +99,7 @@
     private string Titulo => !Id.HasValue ? "Crear convocatoria" : SoloLectura ? "Detalle de convocatoria" : "Editar convocatoria";
     private bool cargando, falloCarga;
     private ConvocatoriaForm form = new();
-    private bool cronogramaAnterior, usarCalendario;
+    private bool cronogramaAnterior;
     private static readonly string[] Titulos = { "Convocatoria de evaluación teórica", "Convocatoria de evaluación práctica", "Convocatoria de evaluación integral" };
     private static readonly string[] Entidades = { "Laboratorios Delta S.A." };
     private static readonly string[] Resumenes = { "Evaluación de conocimientos del personal.", "Evaluación práctica de competencias.", "Evaluación teórica y práctica de competencias." };
@@ -119,11 +117,11 @@
     private void Nueva()
     {
         if (Id.HasValue) Navigation.NavigateTo("/administrador/convocatorias/crear");
-        else { form = new(); cronogramaAnterior=false; usarCalendario=true; guardada = false; error = null; }
+        else { form = new(); cronogramaAnterior=false; guardada = false; error = null; }
     }
     protected override async Task OnParametersSetAsync()
     {
-        form = new(); cronogramaAnterior=false; usarCalendario=true; error = null; guardada = false; falloCarga = false;
+        form = new(); cronogramaAnterior=false; error = null; guardada = false; falloCarga = false;
         if (!Id.HasValue) return;
         cargando = true;
         try
@@ -137,7 +135,6 @@
             }
             form = await response.Content.ReadFromJsonAsync<ConvocatoriaForm>() ?? throw new JsonException();
             cronogramaAnterior = !form.CargarCronograma() && !string.IsNullOrWhiteSpace(form.Cronograma);
-            usarCalendario = !cronogramaAnterior;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         { falloCarga = true; error = "No se pudo cargar la convocatoria. Comprueba la conexión y vuelve a intentarlo."; }
@@ -146,9 +143,8 @@
     private async Task Guardar()
     {
         if (guardando || SoloLectura || cargando || falloCarga) return;
-        if ((!cronogramaAnterior || usarCalendario) && (!form.FechaEvaluacion.HasValue || !form.HoraInicio.HasValue || !form.HoraFin.HasValue))
+        if ((!cronogramaAnterior || form.FechaEvaluacion.HasValue || form.HoraInicio.HasValue || form.HoraFin.HasValue) && (!form.FechaEvaluacion.HasValue || !form.HoraInicio.HasValue || !form.HoraFin.HasValue))
         { error="Seleccione la fecha y las horas de la evaluación."; return; }
-        if (cronogramaAnterior && !usarCalendario) { form.FechaEvaluacion=null; form.HoraInicio=null; form.HoraFin=null; }
         guardando = true;
         error = null;
         try

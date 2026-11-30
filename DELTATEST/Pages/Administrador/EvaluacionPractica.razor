@@ -1,4 +1,4 @@
-﻿@page "/EvaluacionPractica/{IdUsuario:int}/{NombreUsuario}"
+@page "/EvaluacionPractica/{IdUsuario:int}/{NombreUsuario}"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @using DELTATEST.Models
 @inject HttpClient Http
@@ -9,6 +9,7 @@
 <div class="delta-screen delta-screen-evaluacionpractica" data-page="evaluacionpractica">
 <div class="container-evaluacion">
     <h3 class="titulo-evaluacion">EVALUACION PRACTICA</h3>
+<p class="alert alert-warning" role="note">La nota final debe estar entre 0 y 100. Cada tarea se puntúa de 0 a 10 y el resultado se convierte a una nota sobre 100.</p>
 
     @if (mostrarMensaje)
     {

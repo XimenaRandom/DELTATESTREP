@@ -33,6 +33,7 @@ namespace DELTAAPI.Controllers
             .Select(n => new
             {
                 n.IdNotificacion,
+                n.IdEvaluacion,
                 n.TipoNotificacion,
                 n.Mensaje,
                 n.FechaEnvio

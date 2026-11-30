@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DELTAAPI.Models;
 using DELTAAPI.Security;
@@ -242,9 +242,13 @@ catch (Exception)
        evaluacion.EstadoEvaluacion = request.EstadoEvaluacion;
 
  if (request.Nota.HasValue)
+ {
     evaluacion.Nota = request.Nota.Value;
+    evaluacion.EstadoEvaluacion = request.Nota >= 80 ? "Aprobada" : "Reprobada";
+    EvaluationNotifications.Graded(_context, evaluacion);
+ }
 
-         if (!string.IsNullOrWhiteSpace(request.Recomendaciones))
+         if (request.Recomendaciones != null)
   evaluacion.Recomendaciones = request.Recomendaciones;
 
      _context.Evaluacions.Update(evaluacion);
@@ -367,6 +371,8 @@ Puntos = preguntaDto.Puntos // Guardar puntos
    };
   _context.Preguntas.Add(pregunta);
 }
+   await _context.SaveChangesAsync();
+   EvaluationNotifications.Assigned(_context, evaluacion);
    await _context.SaveChangesAsync();
        }
 

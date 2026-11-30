@@ -1,4 +1,4 @@
-﻿@page "/admin/evaluaciones-teoricas"
+@page "/admin/evaluaciones-teoricas"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @using DELTATEST.Models
 @using DELTATEST.Services
@@ -127,7 +127,8 @@
                   </div>
                </div>
 
-                 <!-- COMENTARIOS / RECOMENDACIONES -->
+                 <p class="alert alert-warning mt-2" role="note">Solo se aceptan calificaciones entre 0 y 100, incluidos ambos límites. Puedes editar una nota guardada y volver a guardarla.</p>
+                <!-- COMENTARIOS / RECOMENDACIONES -->
               <div class="form-group mt-3">
                 <label for="comentarios" class="form-label fw-bold text-orange">Recomendaciones para Mejorar</label>
                   <textarea class="form-control" 
@@ -307,7 +308,7 @@
     private List<EvaluacionTeoricaAdmin>? evaluacionesPendientes;
     private EvaluacionTeoricaAdmin? evalSeleccionada;
     private List<PreguntaRespuesta>? preguntasRespuestas;
-    private int calificacionGlobal = 0;
+    private decimal calificacionGlobal = 0;
     private string comentarios = string.Empty;
     private bool cargando = true;
     private bool cargandoGuardar = false;
@@ -419,6 +420,10 @@
                 var contenido = await response.Content.ReadAsStringAsync();
 
                 var evaluacionCompleta = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(contenido);
+                if (evaluacionCompleta?.GetValueOrDefault("notaActual") is JsonElement nota && nota.ValueKind == JsonValueKind.Number)
+                    calificacionGlobal = nota.GetDecimal();
+                if (evaluacionCompleta?.GetValueOrDefault("recomendacionesActuales") is JsonElement recomendaciones && recomendaciones.ValueKind == JsonValueKind.String)
+                    comentarios = recomendaciones.GetString() ?? "";
 
                 if (evaluacionCompleta != null && evaluacionCompleta.ContainsKey("preguntas"))
                 {

@@ -1,0 +1,65 @@
+@page "/evaluaciones/{Id:int}/calificacion"
+@attribute [Authorize(Roles = "Administrador,Inspector")]
+@layout MainSinLayout
+@inject HttpClient Http
+
+<section class="container py-4" style="max-width: 700px">
+    <h1 class="h3">Editar calificación</h1>
+    <a href="/verEvaluacionesReportes">Volver a evaluaciones</a>
+    @if (error != null) { <p class="alert alert-danger" role="alert">@error</p> }
+    @if (guardada) { <p class="alert alert-success" role="status">Calificación actualizada. El resultado está disponible para el evaluado.</p> }
+    @if (evaluacion != null)
+    {
+        <p class="mt-3">Evaluación #@Id · @evaluacion.NombreEvaluado · @evaluacion.TipoEvaluacion</p>
+        <p class="alert alert-warning" role="note">Solo se aceptan calificaciones entre 0 y 100, incluidos ambos límites.</p>
+        <form @onsubmit="Guardar" @onsubmit:preventDefault>
+            <label for="nota" class="form-label">Nota sobre 100</label>
+            <input id="nota" class="form-control" type="number" min="0" max="100" step="0.01" required @bind="nota" />
+            <label for="recomendaciones" class="form-label mt-3">Recomendaciones</label>
+            <textarea id="recomendaciones" class="form-control" @bind="recomendaciones"></textarea>
+            <button class="btn btn-orange mt-3" disabled="@(guardando || nota < 0 || nota > 100)">@(guardando ? "Guardando..." : "Guardar cambios")</button>
+        </form>
+    }
+</section>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Detalle? evaluacion;
+    private decimal nota;
+    private string recomendaciones = "";
+    private string? error;
+    private bool guardando, guardada;
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            evaluacion = await Http.GetFromJsonAsync<Detalle>($"api/evaluaciones/{Id}");
+            if (evaluacion?.Nota == null) { evaluacion = null; error = "Esta evaluación todavía no tiene una nota asignada. Califícala desde el panel de evaluaciones."; return; }
+            nota = evaluacion.Nota.Value;
+            recomendaciones = evaluacion.Recomendaciones ?? "";
+        }
+        catch (HttpRequestException) { error = "No se pudo cargar la evaluación. Verifica tu sesión y vuelve a intentarlo."; }
+    }
+    private async Task Guardar()
+    {
+        if (guardando || evaluacion == null) return;
+        error = null; guardada = false;
+        if (nota < 0 || nota > 100) { error = "La calificación debe estar entre 0 y 100."; return; }
+        guardando = true;
+        try
+        {
+            using var response = await Http.PutAsJsonAsync($"api/evaluaciones/{Id}", new { nota, recomendaciones });
+            if (response.IsSuccessStatusCode) guardada = true;
+            else error = "No se pudo guardar la calificación. Verifica tu sesión y los datos.";
+        }
+        catch (HttpRequestException) { error = "No se pudo confirmar el guardado. Revisa la evaluación antes de reintentar."; }
+        finally { guardando = false; }
+    }
+    private sealed class Detalle
+    {
+        public string? NombreEvaluado { get; set; }
+        public string? TipoEvaluacion { get; set; }
+        public decimal? Nota { get; set; }
+        public string? Recomendaciones { get; set; }
+    }
+}

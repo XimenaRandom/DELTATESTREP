@@ -1,4 +1,4 @@
-﻿@page "/verEvaluacionesReportes"
+@page "/verEvaluacionesReportes"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @using DELTATEST.Services
 @inject HttpClient Http
@@ -78,6 +78,8 @@
                             </td>
                             <td data-label="Evaluador">@(eval.NombreAdministrador ?? "-")</td>
                             <td class="text-center" data-label="Acciones">
+                                @if (eval.Nota.HasValue)
+                                { <a class="btn btn-sm btn-outline-primary" href="@($"/evaluaciones/{eval.IdEvaluacion}/calificacion")">Editar nota</a> }
                                 <button class="btn btn-sm btn-warning" 
                                         @onclick="() => VerReporte(eval.IdEvaluacion)"
                                         title="Ver reporte de evaluación con espacios para firmas">

@@ -1,6 +1,7 @@
-﻿@page "/panelControlAdmin"
+@page "/panelControlAdmin"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @layout MainSinLayout
+@inject HttpClient Http
 @inject NavigationManager Nav
 @inject AuthenticationStateProvider AuthStateProvider
 
@@ -19,6 +20,18 @@
 
         </AuthorizeView>
     </div>
+    <div class="mt-4"><a href="/verEvaluacionesReportes" class="btn btn-outline-primary">Resultados y edición de notas</a></div>
+    <section class="mt-4" aria-labelledby="respuestas-recibidas">
+        <h2 id="respuestas-recibidas" class="h4">Evaluaciones y resultados recibidos</h2>
+        <button class="btn btn-outline-secondary mb-2" @onclick="CargarNotificaciones">Actualizar</button>
+        @if (errorNotificaciones != null) { <p role="alert">@errorNotificaciones</p> }
+        else if (notificaciones.Count == 0) { <p>No tienes notificaciones de evaluaciones.</p> }
+        else { <ul class="list-group">@foreach (var n in notificaciones)
+        { <li class="list-group-item"><strong>@n.TipoNotificacion:</strong> @n.Mensaje
+            @if (n.IdEvaluacion.HasValue) { <a class="d-block" href="/admin/evaluaciones-teoricas">Revisar y calificar evaluación #@n.IdEvaluacion</a> }
+        </li>
+        }</ul> }
+    </section>
     <AuthorizeView Roles="Administrador"><div class="text-center mt-4"><a href="/Registro" class="btn btn-orange">Crear cuenta</a></div></AuthorizeView>
 </section>
 
@@ -81,6 +94,25 @@
 
 </div>
 @code {
+    private List<Aviso> notificaciones = new();
+    private string? errorNotificaciones;
+    private sealed class Aviso
+    {
+        public string? TipoNotificacion { get; set; }
+        public string? Mensaje { get; set; }
+        public int? IdEvaluacion { get; set; }
+    }
+    private async Task CargarNotificaciones()
+    {
+        errorNotificaciones = null;
+        try
+        {
+            var state = await AuthStateProvider.GetAuthenticationStateAsync();
+            var id = state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            notificaciones = await Http.GetFromJsonAsync<List<Aviso>>($"api/notificaciones/usuario/{id}") ?? new();
+        }
+        catch (HttpRequestException) { errorNotificaciones = "No se pudieron cargar las notificaciones. Vuelve a intentar."; }
+    }
     private bool esAdministrador;
     private string? userName;
     private bool isLoading = true;
@@ -92,6 +124,7 @@
             var state = await AuthStateProvider.GetAuthenticationStateAsync();
             userName = state.User.Identity?.Name;
             esAdministrador = state.User.IsInRole("Administrador");
+            await CargarNotificaciones();
         }
         catch
         {

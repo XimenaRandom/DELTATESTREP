@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DELTAAPI.Models;
 using DELTAAPI.Security;
@@ -40,7 +40,11 @@ namespace DELTAAPI.Controllers
                 var notificaciones = await _context.Notificacions.AsNoTracking().Where(n => n.IdUsuarioDestino == idUsuario)
                     .OrderByDescending(n => n.FechaEnvio).ThenByDescending(n => n.IdNotificacion).Take(50)
                     .Select(n => new { n.TipoNotificacion, n.Mensaje, n.FechaEnvio }).ToListAsync(ct);
-                return Ok(new { NombreUsuario = nombre, UltimaEvaluacion = ultima, Notificaciones = notificaciones });
+                var asignadas = await _context.Evaluacions.AsNoTracking().Where(e => e.IdEvaluado == idUsuario)
+                    .OrderByDescending(e => e.IdEvaluacion)
+                    .Select(e => new { e.IdEvaluacion, e.FechaEvaluacion, e.Nota, e.EstadoEvaluacion,
+                        TipoEvaluacion = e.TipoEvaluacion == true ? "Teórica" : "Práctica" }).ToListAsync(ct);
+                return Ok(new { NombreUsuario = nombre, UltimaEvaluacion = ultima, Notificaciones = notificaciones, Evaluaciones = asignadas });
             }
             finally { if (relational) await _context.Database.CloseConnectionAsync(); }
         }

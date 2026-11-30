@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DELTAAPI.Models;
 using DELTAAPI.Security;
@@ -70,7 +70,7 @@ namespace DELTAAPI.Controllers
                     .ToListAsync();
 
                 var preguntasSolicitadas = request.Respuestas.Select(r => r.IdPregunta).Distinct().ToList();
-                if (preguntasSolicitadas.Any(id => !preguntasValidas.Contains(id)))
+                if (preguntasValidas.Count != request.Respuestas.Count || request.Respuestas.Any(r => !preguntasValidas.Contains(r.IdPregunta)))
                     return BadRequest(new { mensaje = "Una o más preguntas no pertenecen a la evaluación." });
 
                 // Reemplazar respuestas anteriores para evitar duplicados.
@@ -98,6 +98,7 @@ namespace DELTAAPI.Controllers
                 // Actualizar estado de la evaluación a "Respondida" SIN guardar nota
                 // La nota solo se guardará cuando el administrador la califique
                 evaluacion.EstadoEvaluacion = "Respondida";
+                EvaluationNotifications.Completed(_context, evaluacion);
 
                 await _context.SaveChangesAsync();
 
@@ -555,6 +556,7 @@ namespace DELTAAPI.Controllers
             evaluacion.Nota = request.Nota;
             evaluacion.Recomendaciones = request.Recomendaciones ?? string.Empty;
             evaluacion.EstadoEvaluacion = request.Nota >= 80 ? "Aprobada" : "Reprobada";
+            EvaluationNotifications.Graded(_context, evaluacion);
 
                     _context.Evaluacions.Update(evaluacion);
                     await _context.SaveChangesAsync();

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DELTAAPI.Models;
 using DELTAAPI.Security;
@@ -57,7 +57,7 @@ namespace DELTAAPI.Controllers
                 .Select(p => p.IdPregunta)
                 .ToListAsync();
 
-            if (request.Respuestas.Any(r => !preguntasValidas.Contains(r.IdPregunta)))
+            if (preguntasValidas.Count != request.Respuestas.Count || request.Respuestas.Any(r => !preguntasValidas.Contains(r.IdPregunta)))
                 return BadRequest(new { mensaje = "Una o más preguntas no pertenecen a la evaluación." });
 
              // Eliminar respuestas anteriores si existen
@@ -92,6 +92,7 @@ _context.Respuestas.Add(respuesta);
 
  // Actualizar estado de la evaluación a "Respondida"
         evaluacion.EstadoEvaluacion = "Respondida";
+                EvaluationNotifications.Completed(_context, evaluacion);
          _context.Evaluacions.Update(evaluacion);
                 await _context.SaveChangesAsync();
 

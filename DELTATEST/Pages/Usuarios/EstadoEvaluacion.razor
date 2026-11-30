@@ -1,4 +1,4 @@
-﻿@page "/estado/{IdUsuario:int}"
+@page "/estado/{IdUsuario:int}"
 @attribute [Authorize]
 @using DELTATEST.Models
 @inject HttpClient Http
@@ -30,6 +30,24 @@ else
     <!-- BIENVENIDA CENTRADA -->
     <p class="text-center text-dark mb-5 h5">Bienvenido <span class="text-warning fw-bold">@(!string.IsNullOrWhiteSpace(nombreUsuario) ? nombreUsuario : "Usuario")</span></p>
 
+    <section class="mb-4" aria-labelledby="examenes-asignados">
+        <h3 id="examenes-asignados">Mis exámenes asignados</h3>
+        <button class="btn btn-outline-secondary mb-2" @onclick="CargarEstado">Actualizar</button>
+        @if (asignadas.Count == 0) { <p>Aún no tienes exámenes asignados.</p> }
+        else
+        {
+            <div class="table-responsive"><table class="table">
+                <thead><tr><th>Examen</th><th>Fecha</th><th>Estado</th><th>Nota</th><th>Acción</th></tr></thead>
+                <tbody>@foreach (var examen in asignadas)
+                {
+                    <tr><td>#@examen.IdEvaluacion · @examen.TipoEvaluacion</td><td>@examen.FechaEvaluacion?.ToString("dd/MM/yyyy")</td><td>@examen.EstadoEvaluacion</td><td>@(examen.Nota.HasValue ? $"{examen.Nota:0.##}/100" : "Pendiente")</td>
+                    <td>@if (examen.TipoEvaluacion == "Teórica" && examen.EstadoEvaluacion == "Pendiente")
+                    { <a class="btn btn-orange" href="@($"/responder-evaluacion-teorica/{examen.IdEvaluacion}")">Responder</a> }
+                    else { <a href="@($"/usuarios/evaluaciones/{IdUsuario}")">Ver evaluación</a> }</td></tr>
+                }</tbody>
+            </table></div>
+        }
+    </section>
     <div class="user-dashboard-grid">
     <div class="d-flex flex-column align-items-center">
             <div class="d-flex flex-column align-items-center w-100" style="max-width: 420px;">
@@ -119,6 +137,15 @@ else
     [Parameter]
     public int IdUsuario { get; set; }
 
+    private List<ExamenAsignado> asignadas = new();
+    private class ExamenAsignado
+    {
+        public int IdEvaluacion { get; set; }
+        public DateOnly? FechaEvaluacion { get; set; }
+        public decimal? Nota { get; set; }
+        public string? EstadoEvaluacion { get; set; }
+        public string? TipoEvaluacion { get; set; }
+    }
     private string nombreUsuario = "Usuario";
     private UltimaEvaluacion? ultimaEvaluacion;
     private List<NotificacionSimple>? notificaciones = new();
@@ -162,6 +189,7 @@ else
     private string? errorCarga;
     private sealed class PanelUsuario
     {
+        public List<ExamenAsignado> Evaluaciones { get; set; } = new();
         public string NombreUsuario { get; set; } = "Usuario";
         public UltimaEvaluacion? UltimaEvaluacion { get; set; }
         public List<NotificacionSimple> Notificaciones { get; set; } = new();
@@ -185,6 +213,7 @@ else
             nombreUsuario = panel.NombreUsuario;
             ultimaEvaluacion = panel.UltimaEvaluacion;
             notificaciones = panel.Notificaciones;
+            asignadas = panel.Evaluaciones;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         { errorCarga = "No se pudo cargar el estado. Intente nuevamente."; }

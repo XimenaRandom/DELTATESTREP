@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using Delta.Contracts;
@@ -47,6 +47,10 @@ public sealed class ApiFactory : WebApplicationFactory<ConvocatoriasController>
                 Contraseña = "sin-login", Rol = role, Estado = "Activo" };
             db.Usuarios.Add(user); await db.SaveChangesAsync(); return user.IdUsuario;
         });
+        return CookieFor(id, role, expired);
+    }
+    public string CookieFor(int id, string role, bool expired = false)
+    {
         var options = Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
             .Get(CookieAuthenticationDefaults.AuthenticationScheme);
         var claims = new[] { new Claim(ClaimTypes.NameIdentifier, id.ToString()),
