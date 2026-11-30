@@ -1,4 +1,4 @@
-﻿using System.Net.Http.Json;
+using System.Net.Http.Json;
 using System.Text;
 using DELTATEST.Models;
 
@@ -427,7 +427,6 @@ namespace DELTATEST.Services
 
     <div class='btn-group no-print'>
         <button class='btn btn-primary' onclick='window.print()'>Descargar/Imprimir</button>
-        <button class='btn btn-secondary' onclick='window.history.back()'>Volver</button>
     </div>
 </body>
 </html>";

@@ -33,6 +33,7 @@ else if (evaluacion != null && !string.IsNullOrEmpty(htmlReporte))
         </div>
         
         @((MarkupString)htmlReporte)
+        <div class="no-print text-center mb-3"><button class="btn btn-secondary" @onclick="IrAtras">Volver</button></div>
     </div>
 }
 else if (loadError)

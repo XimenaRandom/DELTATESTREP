@@ -39,6 +39,7 @@ else if (evaluacion != null)
 
     <div class="reporte-contenido">
         @((MarkupString)ReporteService.GenerarHtmlReporte(evaluacion))
+        <div class="no-print text-center mb-3"><button class="btn btn-secondary" @onclick="Volver">Volver</button></div>
     </div>
 }
 
