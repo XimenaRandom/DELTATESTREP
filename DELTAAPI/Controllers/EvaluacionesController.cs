@@ -700,7 +700,7 @@ mensaje = "Evaluación teórica creada exitosamente",
         IdUsuarioDestino = idUsuarioDestino,
         TipoNotificacion = tipoNotificacion,
         Mensaje = mensaje,
-        FechaEnvio = DateTime.UtcNow,
+        FechaEnvio = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
         IdEvaluacion = idEvaluacion
     };
 

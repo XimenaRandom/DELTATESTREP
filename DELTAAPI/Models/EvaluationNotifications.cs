@@ -21,6 +21,6 @@ public static class EvaluationNotifications
         db.Notificacions.Add(new Notificacion
         {
             IdEvaluacionNavigation = evaluation, IdAdministrador = evaluation.IdAdministrador,
-            IdUsuarioDestino = destination, TipoNotificacion = type, Mensaje = message, FechaEnvio = DateTime.UtcNow
+            IdUsuarioDestino = destination, TipoNotificacion = type, Mensaje = message, FechaEnvio = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
         });
 }
