@@ -1,4 +1,4 @@
-﻿@page "/verUsuarios"
+@page "/verUsuarios"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
@@ -63,6 +63,7 @@ else
         <button class="btn-accion btn-editar" title="Editar" @onclick="() => EditUser(u.IdUsuario)">
 <i class="bi bi-pencil-square"></i>
      </button>
+           <AuthorizeView Roles="Administrador"><Authorized>
            <button class="btn-accion btn-eliminar" title="Eliminar" @onclick="() => DeleteUser(u.IdUsuario)" disabled="@(deletingId == u.IdUsuario)">
       @if (deletingId == u.IdUsuario)
           {
@@ -73,6 +74,7 @@ else
           <i class="bi bi-trash"></i>
            }
       </button>
+           </Authorized></AuthorizeView>
          </td>
              </tr>
            }

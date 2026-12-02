@@ -198,6 +198,21 @@ builder.Services.AddAuthentication(options =>
             context.Response.Redirect(context.RedirectUri);
             return Task.CompletedTask;
         },
+        OnSigningIn = context =>
+        {
+            var id = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (int.TryParse(id, out var userId))
+                context.HttpContext.RequestServices.GetRequiredService<SessionRevocationStore>().Track(
+                    userId, context.Principal?.FindFirst("sid")?.Value,
+                    context.Properties.ExpiresUtc ?? DateTimeOffset.UtcNow.Add(context.Options.ExpireTimeSpan));
+            return Task.CompletedTask;
+        },
+        OnCheckSlidingExpiration = context =>
+        {
+            if (context.ShouldRenew)
+                context.HttpContext.Items[typeof(SessionRevocationStore)] = DateTimeOffset.UtcNow.Add(context.Options.ExpireTimeSpan);
+            return Task.CompletedTask;
+        },
         OnValidatePrincipal = async context =>
         {
             var sessionId = context.Principal?.FindFirst("sid")?.Value;
@@ -220,6 +235,14 @@ builder.Services.AddAuthentication(options =>
                 return;
             }
 
+            using var accountLock = await revocationStore.LockAccountAsync(userId);
+            // Logout may have revoked this ticket while validation waited for the account lock.
+            if (revocationStore.IsRevoked(sessionId))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
             var db = context.HttpContext.RequestServices.GetRequiredService<DeltaTestContext>();
             var usuario = await db.Usuarios
                 .AsNoTracking()
@@ -236,10 +259,14 @@ builder.Services.AddAuthentication(options =>
 
             if (!activo || !rolActualizado)
             {
+                revocationStore.Revoke(sessionId);
                 context.RejectPrincipal();
                 await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                 return;
             }
+            var expires = context.HttpContext.Items[typeof(SessionRevocationStore)] is DateTimeOffset renewed
+                ? renewed : context.Properties.ExpiresUtc ?? DateTimeOffset.UtcNow;
+            revocationStore.Track(userId, sessionId, expires);
             context.HttpContext.Items[typeof(SessionUserSnapshot)] = usuario;
         }
     };

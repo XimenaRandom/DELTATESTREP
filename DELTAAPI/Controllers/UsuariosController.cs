@@ -12,7 +12,9 @@ namespace DELTAAPI.Controllers
     public class UsuariosController : ControllerBase
     {
         private readonly DeltaTestContext _context;
-        public UsuariosController(DeltaTestContext context) => _context = context;
+        private readonly SessionRevocationStore _sessions;
+        public UsuariosController(DeltaTestContext context, SessionRevocationStore sessions)
+        { _context = context; _sessions = sessions; }
 
         [HttpGet]
         [Authorize(Roles = "Administrador,Inspector")]
@@ -104,8 +106,11 @@ IdUsuario = u.IdUsuario,
             if (User.GetUserId() == id)
                 return BadRequest("No puede eliminar su propia cuenta.");
 
+            using var accountLock = await _sessions.LockAccountAsync(id);
             var user = await _context.Usuarios.FindAsync(id);
             if (user == null) return NotFound();
+            if (_sessions.HasActiveSession(id))
+                return Conflict("No puede eliminar una cuenta con una sesión activa. Cierre todas sus sesiones o espere a que expiren.");
             _context.Usuarios.Remove(user);
             try { await _context.SaveChangesAsync(); }
             catch (DbUpdateException)
@@ -153,6 +158,7 @@ IdUsuario = u.IdUsuario,
             if (!string.IsNullOrWhiteSpace(dto.FechaIngreso) && !DateOnly.TryParse(dto.FechaIngreso, out _))
                 return BadRequest("Fecha de ingreso no válida.");
 
+            using var accountLock = await _sessions.LockAccountAsync(id);
             var user = await _context.Usuarios.FindAsync(id);
             if (user == null) return NotFound("Usuario no encontrado.");
 
@@ -210,6 +216,18 @@ IdUsuario = u.IdUsuario,
                     return BadRequest("No puede desactivar su propia cuenta.");
             }
 
+            if (string.Equals(user.Rol?.Trim(), "Inspector", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(dto.Rol?.Trim(), "Usuario", StringComparison.OrdinalIgnoreCase))
+                return Conflict("Un inspector no puede cambiar al rol Usuario. Puede editar sus datos conservando el rol Inspector.");
+
+            if (isSelf && (isAdmin || isInspector)
+                && string.Equals(dto.Estado?.Trim(), "Inactivo", StringComparison.OrdinalIgnoreCase))
+                return BadRequest("No puede desactivar su propia cuenta.");
+
+            var revokeSessions = !string.IsNullOrEmpty(dto.Password)
+                || (!string.IsNullOrWhiteSpace(dto.Rol) && !dto.Rol.Trim().Equals(user.Rol, StringComparison.OrdinalIgnoreCase))
+                || string.Equals(dto.Estado?.Trim(), "Inactivo", StringComparison.OrdinalIgnoreCase);
+
             if (dto.Expedicion != null)
             {
                 dto.Expedicion = dto.Expedicion.Trim().ToUpperInvariant();
@@ -231,6 +249,9 @@ IdUsuario = u.IdUsuario,
                 var errorLaboral = Delta.Contracts.VinculacionLaboral.Validar(dto.TipoEvaluado ?? user.TipoEvaluado,dto.PuestoActual,dto.PuestoARotar,dto.PuestoSolicitado);
                 if (errorLaboral != null) return BadRequest(errorLaboral);
                 user.TipoEvaluado = dto.TipoEvaluado ?? user.TipoEvaluado;
+                user.PuestoActual = dto.PuestoActual;
+                user.PuestoSolicitado = dto.PuestoSolicitado;
+                user.PuestoARotar = dto.PuestoARotar;
             }
 
             // Optional: validate uniqueness of correo/ci if they changed
@@ -250,10 +271,7 @@ IdUsuario = u.IdUsuario,
 
             // Update other fields if provided
             if (!string.IsNullOrWhiteSpace(dto.NombreCompleto)) user.NombreCompleto = dto.NombreCompleto;
-            user.Telefono = dto.Telefono;
-            user.PuestoActual = dto.PuestoActual;
-            user.PuestoSolicitado = dto.PuestoSolicitado;
-            user.PuestoARotar = dto.PuestoARotar;
+            if (dto.Telefono != null) user.Telefono = dto.Telefono;
             if (!string.IsNullOrWhiteSpace(dto.Estado))
                 user.Estado = dto.Estado.Trim();
             if (!string.IsNullOrWhiteSpace(dto.Rol))
@@ -279,6 +297,7 @@ IdUsuario = u.IdUsuario,
             if (dto.Expedicion != null) user.Expedicion = string.IsNullOrEmpty(dto.Expedicion) ? null : dto.Expedicion;
             if (!string.IsNullOrEmpty(dto.Password)) user.Contraseña = BCrypt.Net.BCrypt.HashPassword(dto.Password);
             await _context.SaveChangesAsync();
+            if (revokeSessions) _sessions.RevokeUser(id);
             return NoContent();
         }
 

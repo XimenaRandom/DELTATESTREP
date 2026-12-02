@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -243,6 +243,11 @@ namespace DELTAAPI.Controllers
                     _logger.LogWarning("Login failed.");
                     return Unauthorized(MensajeCredencialesInvalidas);
                 }
+
+                using var accountLock = await _sessionRevocationStore.LockAccountAsync(user.IdUsuario);
+                await _context.Entry(user).ReloadAsync();
+                if (_context.Entry(user).State == EntityState.Detached)
+                    return Unauthorized(MensajeCredencialesInvalidas);
 
                 // Un usuario deshabilitado no debe poder iniciar sesión.
                 if (string.IsNullOrWhiteSpace(user.Estado) ||

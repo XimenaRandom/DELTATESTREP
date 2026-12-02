@@ -1,4 +1,4 @@
-﻿@page "/editarUsuario/{IdUsuario:int}"
+@page "/editarUsuario/{IdUsuario:int}"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @layout MainSinLayout
 @inject HttpClient Http
@@ -29,10 +29,10 @@ else
                     <div class="col-12 mb-3"><label for="fechaIngreso">Fecha de ingreso</label><InputDate id="fechaIngreso" class="form-control" @bind-Value="usuario.FechaIngreso" /></div>
                     <div class="col-md-6 mb-3">
                         <span class="fw-semibold">Estado de la cuenta</span>
-                        <div class="form-check form-switch mt-2"><InputCheckbox id="cuentaActiva" class="form-check-input" role="switch" @bind-Value="usuario.Activo" disabled="@administradorPropio" /><label class="form-check-label" for="cuentaActiva">Cuenta activa</label></div>
+                        <div class="form-check form-switch mt-2"><InputCheckbox id="cuentaActiva" class="form-check-input" role="switch" @bind-Value="usuario.Activo" disabled="@cuentaPropiaProtegida" /><label class="form-check-label" for="cuentaActiva">Cuenta activa</label></div>
                         <p class="small text-muted">@(usuario.Activo ? "Puede iniciar sesión." : "El acceso estará deshabilitado.")</p>
                     </div>
-                    <div class="col-md-6 mb-3"><label for="rol">Rol</label><InputSelect id="rol" class="form-select" @bind-Value="usuario.Rol" disabled="@administradorPropio"><option value="">Seleccione un rol</option><option value="Usuario">Usuario</option><option value="Inspector">Inspector</option>@if (esAdministrador) { <option value="Administrador">Administrador</option> }</InputSelect><ValidationMessage For="@(() => usuario.Rol)" /></div>
+                    <div class="col-md-6 mb-3"><label for="rol">Rol</label><InputSelect id="rol" class="form-select" @bind-Value="usuario.Rol" disabled="@cuentaPropiaProtegida"><option value="">Seleccione un rol</option>@if (!eraInspector) { <option value="Usuario">Usuario</option> }<option value="Inspector">Inspector</option>@if (esAdministrador) { <option value="Administrador">Administrador</option> }</InputSelect><ValidationMessage For="@(() => usuario.Rol)" />@if (eraInspector) { <p class="small text-muted mt-1">Un inspector no puede cambiar al rol Usuario.</p> }</div>
                 </div>
                     <div class="col-12"><VinculacionLaboralFields @bind-Tipo="usuario.TipoEvaluado" @bind-PuestoActual="usuario.PuestoActual" @bind-PuestoARotar="usuario.PuestoARotar" @bind-PuestoSolicitado="usuario.PuestoSolicitado" Disabled="@(guardando || guardado)" /></div>
                 <div class="mb-3">
@@ -46,7 +46,7 @@ else
                     <InputText id="editar-confirmacion" type="password" class="form-control" @bind-Value="usuario.ConfirmPassword" autocomplete="new-password" />
                     <ValidationMessage For="@(() => usuario.ConfirmPassword)" />
                 </div>
-                @if (administradorPropio) { <p class="small text-muted">No puede desactivar su propia cuenta ni quitarse el rol de administrador.</p> }
+                @if (cuentaPropiaProtegida) { <p class="small text-muted">No puede desactivar su propia cuenta ni cambiar su propio rol.</p> }
                 <div class="d-flex gap-2 flex-wrap"><button class="btn btn-primary" type="submit">@(guardando ? "Guardando..." : "Guardar cambios")</button><button class="btn btn-secondary" type="button" @onclick="Volver">Cancelar</button></div>
             </fieldset>
         </EditForm>
@@ -59,7 +59,7 @@ else
     [CascadingParameter] private Task<AuthenticationState> EstadoAutenticacion { get; set; } = default!;
     private readonly string[] extensiones = { "LP", "SC", "CB", "OR", "PT", "TJ", "BN", "CH", "PD" };
     private EditUsuarioModel usuario = new();
-    private bool isLoading=true, guardando, guardado, esAdministrador, administradorPropio;
+    private bool isLoading=true, guardando, guardado, esAdministrador, cuentaPropiaProtegida, eraInspector;
     private string? errorCarga, mensaje;
     protected override Task OnParametersSetAsync() => Cargar();
     private async Task Cargar()
@@ -75,7 +75,8 @@ else
             if(data==null) { errorCarga="No se recibieron datos del usuario."; return; }
             if(!esAdministrador && data.Rol=="Administrador") { errorCarga="Solo un administrador puede editar esta cuenta."; return; }
             usuario=data;
-            administradorPropio=esAdministrador && state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value==IdUsuario.ToString();
+            eraInspector=string.Equals(data.Rol?.Trim(),"Inspector",StringComparison.OrdinalIgnoreCase);
+            cuentaPropiaProtegida=(esAdministrador || state.User.IsInRole("Inspector")) && state.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value==IdUsuario.ToString();
         }
         catch(Exception ex) when(ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException) { errorCarga="No se pudo cargar el usuario. Compruebe la conexión."; }
         finally { isLoading=false; }
