@@ -17,5 +17,6 @@
   <ItemGroup>
     <Compile Include="..\..\DELTATEST\Models\EditUsuarioModel.cs" Link="Client\EditUsuarioModel.cs" />
     <Compile Include="..\..\DELTATEST\Services\CookieAuthenticationStateProvider.cs" Link="Client\CookieAuthenticationStateProvider.cs" />
+    <Compile Include="..\..\DELTATEST\Services\DialogService.cs" Link="Client\DialogService.cs" />
   </ItemGroup>
 </Project>

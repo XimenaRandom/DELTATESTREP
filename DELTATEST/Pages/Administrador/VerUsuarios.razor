@@ -3,7 +3,7 @@
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
 @layout MainSinLayout
-@inject IJSRuntime Js
+@inject DialogService Dialogs
 <PageTitle>Administrar cuentas</PageTitle>
 
 <div class="delta-screen delta-screen-verusuarios" data-page="verusuarios">
@@ -341,32 +341,36 @@ border-bottom: none;
 
     async Task DeleteUser(int id)
     {
-  var ok = await Js.InvokeAsync<bool>("confirm", "¿Seguro que quieres eliminar este usuario?");
-        if (!ok) return;
-
+        if (deletingId != null) return;
         deletingId = id;
-  try
+        var version = Dialogs.NavigationVersion;
+        string? error = null;
+        bool eliminado = false;
+        try
         {
-     var resp = await Http.DeleteAsync($"api/usuarios/{id}");
-            if (resp.IsSuccessStatusCode || resp.StatusCode == System.Net.HttpStatusCode.NoContent)
+            var nombre = users?.FirstOrDefault(u => u.IdUsuario == id)?.NombreCompleto ?? $"#{id}";
+            if (!await Dialogs.ConfirmAsync("Eliminar cuenta", $"¿Eliminar la cuenta de «{nombre}»? Esta acción es definitiva. Las cuentas con sesiones activas o registros relacionados no se pueden eliminar.")) return;
+            using var response = await Http.DeleteAsync($"api/usuarios/{id}");
+            if (response.IsSuccessStatusCode)
             {
                 users = users?.Where(u => u.IdUsuario != id).ToList();
-           StateHasChanged();
-            await Js.InvokeVoidAsync("alert", "Usuario eliminado correctamente.");
-        }
-          else
-       {
-     var text = await resp.Content.ReadAsStringAsync();
-    await Js.InvokeVoidAsync("alert", $"Error al eliminar: {resp.StatusCode}. {text}");
+                eliminado = true;
             }
-     }
-        catch (Exception ex)
-  {
-        await Js.InvokeVoidAsync("alert", $"Error en la petición: {ex.Message}");
+            else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                error = "La sesión expiró. Inicia sesión nuevamente antes de eliminar.";
+            else if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                error = "Solo los administradores pueden eliminar cuentas.";
+            else
+            {
+                var text = await response.Content.ReadAsStringAsync();
+                error = string.IsNullOrWhiteSpace(text) ? "No se pudo eliminar la cuenta. Actualiza el listado y vuelve a intentar." : text.Trim('"');
+            }
         }
-finally
-        {
-      deletingId = null;
-        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        { error = "No se pudo confirmar la eliminación. Revisa el listado antes de reintentar."; }
+        finally { deletingId = null; }
+        if (version != Dialogs.NavigationVersion) return;
+        if (error != null) await Dialogs.ShowAsync("No se pudo eliminar la cuenta", error, "error");
+        else if (eliminado) await Dialogs.ShowAsync("Cuenta eliminada", "La cuenta se eliminó correctamente.", "success");
     }
 }

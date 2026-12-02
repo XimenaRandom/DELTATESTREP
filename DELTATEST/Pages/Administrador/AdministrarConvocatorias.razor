@@ -4,7 +4,7 @@
 @using Delta.Contracts
 @using System.Net
 @inject HttpClient Http
-@inject IJSRuntime Js
+@inject DialogService Dialogs
 
 <PageTitle>Administrar convocatorias</PageTitle>
 <div class="delta-screen" data-page="administrarconvocatorias">
@@ -90,14 +90,19 @@
     private async Task Eliminar(ConvocatoriaGestion convocatoria)
     {
         if (eliminando != null) return;
-        if (!await Js.InvokeAsync<bool>("confirm", $"¿Eliminar la convocatoria «{convocatoria.NombreConvocatoria}»? Se eliminará definitivamente y dejará de estar disponible en inicio y en PDF.")) return;
         eliminando = convocatoria.IdConvocatoria;
+        var version = Dialogs.NavigationVersion;
         error = null;
+        string? resultado = null;
         try
         {
+            if (!await Dialogs.ConfirmAsync("Eliminar convocatoria", $"¿Eliminar la convocatoria «{convocatoria.NombreConvocatoria}»? Se eliminará definitivamente y dejará de estar disponible en inicio y en PDF.")) return;
             using var response = await Http.DeleteAsync($"api/convocatorias/{convocatoria.IdConvocatoria}");
             if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound)
+            {
                 convocatorias.RemoveAll(c => c.IdConvocatoria == convocatoria.IdConvocatoria);
+                resultado = response.StatusCode == HttpStatusCode.NotFound ? "La convocatoria ya no existe. El listado se actualizó." : "La convocatoria se eliminó correctamente.";
+            }
             else if (response.StatusCode == HttpStatusCode.Unauthorized)
                 error = "La sesión expiró. Inicia sesión nuevamente antes de eliminar.";
             else if (response.StatusCode == HttpStatusCode.Forbidden)
@@ -112,6 +117,9 @@
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         { error = "No se pudo confirmar la eliminación. Actualiza el listado antes de reintentar."; }
         finally { eliminando = null; }
+        if (version != Dialogs.NavigationVersion) return;
+        if (error != null) await Dialogs.ShowAsync("No se pudo eliminar", error, "error");
+        else if (resultado != null) await Dialogs.ShowAsync("Convocatoria eliminada", resultado, "success");
     }
     private async Task Cargar()
     {

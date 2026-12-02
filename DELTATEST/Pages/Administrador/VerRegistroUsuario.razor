@@ -1,9 +1,9 @@
-﻿@page "/verRegistroUsuario/{IdUsuario:int}"
+@page "/verRegistroUsuario/{IdUsuario:int}"
 @attribute [Authorize(Roles = "Administrador,Inspector")]
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
 @layout MainSinLayout
-@inject IJSRuntime Js
+@inject DialogService Dialogs
 
 <div class="delta-screen delta-screen-verregistrousuario" data-page="verregistrousuario">
 <h3 class="mb-4 text-center fw-bold">Ver Usuario</h3>
@@ -135,7 +135,7 @@ else
         catch (Exception ex)
         {
             Console.Error.WriteLine(ex.Message);
-            await Js.InvokeVoidAsync("alert", "Error al cargar usuario: " + ex.Message);
+            await Dialogs.ShowAsync("No se pudo cargar la cuenta", "Comprueba la conexión y vuelve a intentar.", "error");
         }
         finally
         {
@@ -170,18 +170,18 @@ else
             var resp = await Http.PutAsJsonAsync($"api/usuarios/{IdUsuario}", payload);
             if (resp.IsSuccessStatusCode || resp.StatusCode == System.Net.HttpStatusCode.NoContent)
             {
-                await Js.InvokeVoidAsync("alert", "Usuario actualizado correctamente.");
-                NavigationManager.NavigateTo("/verUsuarios", forceLoad: true);
+                if (await Dialogs.ShowAsync("Cambios guardados", "Usuario actualizado correctamente.", "success"))
+                    NavigationManager.NavigateTo("/verUsuarios");
             }
             else
             {
                 var text = await resp.Content.ReadAsStringAsync();
-                await Js.InvokeVoidAsync("alert", $"Error al guardar: {resp.StatusCode}. {text}");
+                await Dialogs.ShowAsync("No se pudieron guardar los cambios", string.IsNullOrWhiteSpace(text) ? "Verifica los datos y vuelve a intentar." : text.Trim('"'), "error");
             }
         }
         catch (Exception ex)
         {
-            await Js.InvokeVoidAsync("alert", $"Error en la petición: {ex.Message}");
+            await Dialogs.ShowAsync("No se pudo completar la operación", "Comprueba la conexión y vuelve a intentar.", "error");
         }
     }
 

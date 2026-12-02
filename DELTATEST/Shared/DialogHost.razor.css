@@ -1,0 +1,11 @@
+.delta-dialog { width: min(480px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; margin: auto; padding: 1.75rem; border: 0; border-radius: 16px; color: #183047; background: #fff; box-shadow: 0 20px 64px #14223740; }
+.delta-dialog::backdrop { background: #14223780; }
+.dialog-heading { display: flex; align-items: center; gap: .85rem; margin-bottom: 1rem; }
+.dialog-heading h2 { font-size: 1.3rem; font-weight: 700; line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
+.dialog-icon { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; color: #a74300; background: #fff0e2; font-size: 1.4rem; }
+.delta-dialog p { color: #405165; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; margin: 0 0 1.5rem; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: .75rem; flex-wrap: wrap; }
+.dialog-actions .btn { min-height: 44px; padding: .65rem 1.1rem; }
+.delta-dialog :focus-visible { outline: 3px solid #a74300; outline-offset: 3px; }
+@media (max-width: 480px) { .delta-dialog { padding: 1.25rem; }.dialog-actions { flex-direction: column-reverse; }.dialog-actions .btn { width: 100%; } }
+@media print { .delta-dialog, .delta-dialog::backdrop { display: none !important; } }

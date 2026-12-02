@@ -50,6 +50,7 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp =>
 
 // Register application services
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<DialogService>();
 builder.Services.AddScoped<ReporteEvaluacionService>();
 builder.Services.AddScoped<EvaluadoService>();
 

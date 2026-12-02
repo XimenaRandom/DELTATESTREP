@@ -1,0 +1,69 @@
+@implements IAsyncDisposable
+@inject DialogService Dialogs
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<dialog @ref="element" class="delta-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delta-dialog-title" aria-describedby="delta-dialog-message">
+    @if (Dialogs.Current is { } request)
+    {
+        <div class="dialog-heading">
+            <i class="bi @Icon(request.Tone) dialog-icon" aria-hidden="true"></i>
+            <h2 id="delta-dialog-title">@request.Title</h2>
+        </div>
+        <p id="delta-dialog-message">@request.Message</p>
+        <div class="dialog-actions">
+            @if (request.Confirmation)
+            { <button type="button" class="btn btn-outline-secondary" data-dialog-default @onclick="() => Complete(request.Id, false)">Cancelar</button> }
+            <button type="button" class="btn btn-orange" data-dialog-default="@(!request.Confirmation)" @onclick="() => Complete(request.Id, true)">@request.Action</button>
+        </div>
+    }
+</dialog>
+
+@code {
+    private ElementReference element;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<DialogHost>? reference;
+    private Guid? displayed;
+    protected override void OnInitialized()
+    {
+        Dialogs.Changed += Changed;
+        Navigation.LocationChanged += Navigated;
+    }
+    private void Changed() => _ = InvokeAsync(StateHasChanged);
+    private void Navigated(object? sender, LocationChangedEventArgs args) => Dialogs.CancelAll();
+    private static string Icon(string tone) => tone switch { "success" => "bi-check-circle", "error" => "bi-exclamation-circle", "warning" => "bi-exclamation-triangle", _ => "bi-info-circle" };
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/dialogs.js");
+            reference = DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("initialize", element, reference);
+        }
+        if (module == null) return;
+        var request = Dialogs.Current;
+        if (request?.Id == displayed) return;
+        displayed = request?.Id;
+        await module.InvokeVoidAsync(request == null ? "close" : "open", element);
+    }
+    [JSInvokable] public Task Cancel() => Dialogs.Current is { } request ? Complete(request.Id, false) : Task.CompletedTask;
+    [JSInvokable] public void ReportValidation(string message) => _ = Dialogs.ShowAsync("Revisa los datos", message, "warning");
+    private async Task Complete(Guid id, bool accepted)
+    {
+        if (Dialogs.Current?.Id != id) return;
+        if (module != null) await module.InvokeVoidAsync("close", element);
+        Dialogs.Resolve(id, accepted);
+    }
+    public async ValueTask DisposeAsync()
+    {
+        Dialogs.Changed -= Changed;
+        Navigation.LocationChanged -= Navigated;
+        Dialogs.CancelAll();
+        if (module != null)
+        {
+            await module.InvokeVoidAsync("dispose", element);
+            await module.DisposeAsync();
+        }
+        reference?.Dispose();
+    }
+}
